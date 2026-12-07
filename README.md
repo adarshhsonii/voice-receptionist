@@ -46,7 +46,7 @@ npm test
 
 - `npm run doctor` checks required variables (never prints values); run it with production env before deploying.
 - `GET /api/health` returns `{ok}` for uptime monitors.
-- `npm run purge` deletes transcripts, summaries, recording links and phone numbers from calls older than `RETENTION_DAYS`; schedule it daily (Vercel Schedules or any cron).
+- `npm run purge` deletes transcripts, summaries, recording links and phone numbers from calls older than `RETENTION_DAYS`; a Vercel cron runs it daily via `/api/cron/purge` (needs `CRON_SECRET`).
 - `NEW_USER_EMAIL=… NEW_USER_PASSWORD=… npm run user:set` adds a staff user or resets a password.
 - Use your database's **pooled** connection string for `DATABASE_URL` (e.g. Supabase pooler with `?pgbouncer=true`) and the direct one for `DIRECT_URL`.
 - CI (`.github/workflows/ci.yml`) runs typecheck, tests and build on every push.

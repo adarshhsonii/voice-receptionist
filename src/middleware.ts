@@ -14,4 +14,4 @@ export async function middleware(req: NextRequest) {
   return NextResponse.redirect(new URL("/login", req.url));
 }
 
-export const config = { matcher: ["/((?!login|api/vapi|api/health|_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!login|api/vapi|api/health|api/cron|_next/static|_next/image|favicon.ico).*)"] };
