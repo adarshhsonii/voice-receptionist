@@ -1,0 +1,129 @@
+// Columns ending in `Enc` hold encrypt() output from src/lib/crypto.ts.
+// `phoneIndex` holds blindIndex(phone). Patient data is never stored in plaintext.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  CLOSED
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  phoneIndex   String        @unique
+  phoneEnc     String
+  nameEnc      String?
+  emailEnc     String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  appointments Appointment[]
+  calls        Call[]
+  leads        Lead[]
+}
+
+model Service {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  description  String        @default("")
+  durationMin  Int           @default(30)
+  active       Boolean       @default(true)
+  appointments Appointment[]
+}
+
+model Faq {
+  id       String  @id @default(cuid())
+  question String
+  answer   String
+  language String  @default("en") // "en" | "hi"
+  active   Boolean @default(true)
+}
+
+model Appointment {
+  id         String            @id @default(cuid())
+  patientId  String
+  patient    Patient           @relation(fields: [patientId], references: [id])
+  serviceId  String
+  service    Service           @relation(fields: [serviceId], references: [id])
+  startsAt   DateTime
+  status     AppointmentStatus @default(BOOKED)
+  notesEnc   String?
+  // Equals startsAt while BOOKED, null otherwise, so the database rejects double booking.
+  // ponytail: one booking per start time; overlapping durations or capacity > 1 need an exclusion constraint.
+  activeSlot DateTime?         @unique
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@index([patientId])
+  @@index([startsAt])
+}
+
+model Call {
+  id              String    @id @default(cuid())
+  vapiCallId      String    @unique // makes repeated end-of-call reports idempotent
+  phoneIndex      String?
+  phoneEnc        String?
+  patientId       String?
+  patient         Patient?  @relation(fields: [patientId], references: [id])
+  startedAt       DateTime?
+  endedAt         DateTime?
+  durationSec     Int?
+  endedReason     String?
+  transcriptEnc   String?
+  summaryEnc      String?
+  recordingUrlEnc String?
+  followedUp      Boolean   @default(false) // staff cleared it from the follow-up queue
+  createdAt       DateTime  @default(now())
+
+  @@index([createdAt])
+  @@index([phoneIndex])
+}
+
+model Lead {
+  id              String     @id @default(cuid())
+  patientId       String
+  patient         Patient    @relation(fields: [patientId], references: [id])
+  requirementsEnc String
+  status          LeadStatus @default(NEW)
+  createdAt       DateTime   @default(now())
+
+  @@index([createdAt])
+}
+
+model Setting {
+  key   String @id
+  value Json
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String? // no relation: audit rows outlive users
+  action    String
+  entity    String
+  entityId  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
