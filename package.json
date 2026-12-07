@@ -23,9 +23,6 @@
     "typecheck": "tsc --noEmit",
     "vapi:test-assistant": "tsx scripts/test-assistant.ts"
   },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
-  },
   "dependencies": {
     "@ai-sdk/google": "^4.0.133",
     "@ai-sdk/openai": "^4.0.130",

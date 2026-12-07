@@ -22,7 +22,7 @@ export async function audit(userId: string | null, action: string, entity: strin
 }
 
 const MAX_PER_IP = 5; // per email+IP per window: stops brute force without letting strangers lock the account
-const MAX_PER_EMAIL = 40; // distributed guessing ceiling; high so a lockout attack is impractical
+const SLOW_AFTER = 40; // distributed guessing: past this many tries per email, every wrong guess costs a 2 s delay
 
 const h = (v: string) => createHash("sha256").update(v).digest("hex").slice(0, 32); // no email/IP stored in clear
 
@@ -41,7 +41,11 @@ export async function login(email: string, password: string, ip = "unknown"): Pr
     db.user.findUnique({ where: { email: e } }),
   ]);
   const ok = verifyPassword(password, user?.passwordHash ?? DUMMY) && !!user; // always hash, even when throttled
-  if (pair > MAX_PER_IP || total > MAX_PER_EMAIL || !ok) return null;
+  if (pair > MAX_PER_IP) return null; // too many from this client
+  if (!ok) {
+    if (total > SLOW_AFTER) await new Promise((r) => setTimeout(r, 2000)); // slows guessing; never blocks the real owner
+    return null;
+  }
   await db.auditLog.deleteMany({ where: { action: "login_attempt", entityId: pairKey } }); // success resets this client only
   await audit(user.id, "login", "auth");
   return user.id;
@@ -78,4 +82,9 @@ export async function requireUser(): Promise<{ id: string; email: string }> {
   redirect("/login");
 }
 
-export const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim();
+// Trusted sources only: Vercel sets these itself and overwrites client-sent values. Behind another proxy, take the
+// right-most x-forwarded-for entry (added by your proxy), never the left-most (client-controlled).
+export const clientIp = async () => {
+  const h = await headers();
+  return h.get("x-vercel-forwarded-for") ?? h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+};

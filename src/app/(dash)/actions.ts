@@ -3,9 +3,10 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { audit, endSession, requireUser } from "@/lib/auth";
+import { audit, endSession, requireUser, startSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { notify } from "@/lib/integrations";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { saveSettings } from "@/lib/settings";
 
 const id = z.string().min(1).max(64);
@@ -99,4 +100,20 @@ export async function saveSettingsAction(f: FormData) {
   }
   await audit(u.id, "settings_save", "setting", "clinic");
   revalidatePath("/settings");
+}
+
+export async function changePassword(f: FormData) {
+  const u = await requireUser();
+  const d = z.object({ current: z.string().min(1).max(200), next: z.string().min(12).max(200) }).safeParse(form(f));
+  if (!d.success) redirect("/account?error=short");
+  const user = await db.user.findUniqueOrThrow({ where: { id: u.id } });
+  if (!verifyPassword(d.data.current, user.passwordHash)) {
+    await audit(u.id, "password_change_failed", "user", u.id);
+    redirect("/account?error=current");
+  }
+  // New version signs out every other device; this session is re-issued so you stay in.
+  const next = await db.user.update({ where: { id: u.id }, data: { passwordHash: hashPassword(d.data.next), sessionVersion: { increment: 1 } }, select: { sessionVersion: true } });
+  await audit(u.id, "password_change", "user", u.id);
+  await startSession(u.id, next.sessionVersion);
+  redirect("/account?done=1");
 }

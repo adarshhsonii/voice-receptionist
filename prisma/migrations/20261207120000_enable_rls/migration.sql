@@ -1,0 +1,12 @@
+-- Supabase exposes the public schema over its REST API. RLS on with no policies denies the anon/authenticated
+-- roles everything; the app connects as the table owner, which bypasses RLS.
+ALTER TABLE "User" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Patient" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Service" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Faq" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Appointment" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Call" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Lead" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Setting" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "AuditLog" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "_prisma_migrations" ENABLE ROW LEVEL SECURITY;

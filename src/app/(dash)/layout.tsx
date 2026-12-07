@@ -2,7 +2,7 @@ import { Nav } from "@/components/nav";
 import { requireUser } from "@/lib/auth";
 import { logout } from "./actions";
 
-const nav: [string, string][] = [["/", "Today"], ["/calls", "Calls"], ["/leads", "Leads"], ["/appointments", "Appointments"], ["/faqs", "FAQs"], ["/settings", "AI settings"]];
+const nav: [string, string][] = [["/", "Today"], ["/calls", "Calls"], ["/leads", "Leads"], ["/appointments", "Appointments"], ["/faqs", "FAQs"], ["/settings", "AI settings"], ["/account", "Account"]];
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
