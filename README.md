@@ -3,6 +3,8 @@
 24/7 Hindi/English phone receptionist for healthcare and medical tourism, with an admin dashboard.
 Callers are answered by Vapi (telephony + speech + LLM). This app supplies the brain: settings, FAQs, booking, leads, summaries, WhatsApp and CRM sync.
 
+Testing without paying: see [FREE_SETUP.md](FREE_SETUP.md).
+
 ## What you must provide (nothing is hardcoded; all in `.env`, see `.env.example`)
 
 | Need | Paid? | Variables |
@@ -13,7 +15,7 @@ Callers are answered by Vapi (telephony + speech + LLM). This app supplies the b
 | **Vapi** account | paid per minute | `VAPI_API_KEY`, `VAPI_WEBHOOK_SECRET`, `VAPI_PHONE_NUMBER_ID`, optional `VAPI_CREDENTIAL_ID`, `VAPI_VOICE_ID` |
 | **Indian phone number** (Exotel, Plivo or Twilio) imported into Vapi | paid | via Vapi dashboard |
 | **ElevenLabs** (voice) and **OpenAI** (LLM) keys added inside Vapi | paid | Vapi dashboard > Providers |
-| OpenAI for call summaries | paid, small | `OPENAI_API_KEY` |
+| Call summaries | Gemini free tier, or OpenAI paid | `GOOGLE_GENERATIVE_AI_API_KEY` or `OPENAI_API_KEY` |
 | **WhatsApp Cloud API** + an approved template (3 body variables: name, date/time, status) | per conversation | `WHATSAPP_*` |
 | CRM webhook endpoint (optional) | depends | `CRM_WEBHOOK_URL`, `CRM_WEBHOOK_SECRET` |
 | Human receptionist number | n/a | `HUMAN_TRANSFER_NUMBER` |

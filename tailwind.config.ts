@@ -1,18 +1,18 @@
 import type { Config } from "tailwindcss";
 
+const c = (v: string) => `hsl(var(--${v}))`;
 export default {
   content: ["./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        border: "hsl(var(--border))",
-        background: "hsl(var(--background))",
-        foreground: "hsl(var(--foreground))",
-        muted: "hsl(var(--muted))",
-        "muted-foreground": "hsl(var(--muted-foreground))",
-        card: "hsl(var(--card))",
-        primary: "hsl(var(--primary))",
-        "primary-foreground": "hsl(var(--primary-foreground))",
+        border: c("border"), background: c("background"), foreground: c("foreground"), muted: c("muted"),
+        "muted-foreground": c("muted-foreground"), card: c("card"), primary: c("primary"),
+        "primary-foreground": c("primary-foreground"), signal: c("signal"), amber: c("amber"),
+      },
+      fontFamily: {
+        sans: ["var(--font-body)", "Noto Sans Devanagari", "Mangal", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Noto Sans Devanagari", "system-ui", "sans-serif"],
       },
     },
   },

@@ -39,7 +39,8 @@ const msgSchema = z.object({
   analysis: z.object({ summary: z.string().optional() }).passthrough().optional(),
 }).passthrough();
 
-const callerOf = (m: z.infer<typeof msgSchema>) => m.call?.customer?.number ?? m.customer?.number;
+// TEST_CALLER_NUMBER stands in for calls with no caller ID (browser test calls). Must be unset in production; `npm run doctor` flags it.
+const callerOf = (m: z.infer<typeof msgSchema>) => m.call?.customer?.number ?? m.customer?.number ?? process.env.TEST_CALLER_NUMBER;
 
 const parseArgs = (a: unknown) => {
   if (typeof a !== "string") return a;

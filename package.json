@@ -20,12 +20,14 @@
     "doctor": "tsx scripts/check-env.ts",
     "purge": "tsx scripts/purge-calls.ts",
     "user:set": "tsx scripts/set-user.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "vapi:test-assistant": "tsx scripts/test-assistant.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.133",
     "@ai-sdk/openai": "^4.0.130",
     "@prisma/client": "^6.1.0",
     "ai": "^7.1.1",

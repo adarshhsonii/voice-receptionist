@@ -7,7 +7,6 @@ import { verifyPassword } from "./password";
 
 export const COOKIE = "session";
 const TTL_HOURS = 12;
-const MAX_FAILS = 5; // per email per window
 const WINDOW_MIN = 15;
 // Timing-equalising dummy so unknown emails cost the same as wrong passwords.
 const DUMMY = "AAAAAAAAAAAAAAAAAAAAAA==:" + "A".repeat(86) + "==";
@@ -22,28 +21,47 @@ export async function audit(userId: string | null, action: string, entity: strin
   await db.auditLog.create({ data: { userId, action, entity, entityId } }).catch(() => console.error("audit_failed", action));
 }
 
-/** Verify credentials with throttling (counted in the audit log). Returns a user id or null. */
-export async function login(email: string, password: string): Promise<string | null> {
-  const key = createHash("sha256").update(email.toLowerCase()).digest("hex").slice(0, 32); // no email in logs
-  const fails = await db.auditLog.count({ where: { action: "login_failed", entityId: key, createdAt: { gt: new Date(Date.now() - WINDOW_MIN * 60_000) } } });
-  const user = await db.user.findUnique({ where: { email: email.toLowerCase() } });
+const MAX_PER_IP = 5; // per email+IP per window: stops brute force without letting strangers lock the account
+const MAX_PER_EMAIL = 40; // distributed guessing ceiling; high so a lockout attack is impractical
+
+const h = (v: string) => createHash("sha256").update(v).digest("hex").slice(0, 32); // no email/IP stored in clear
+
+/** Verify credentials. Every attempt is recorded BEFORE the password check so parallel guesses all count. */
+export async function login(email: string, password: string, ip = "unknown"): Promise<string | null> {
+  const e = email.toLowerCase();
+  const pairKey = h(`${e}|${ip}`), emailKey = h(e);
+  await db.auditLog.createMany({ data: [
+    { action: "login_attempt", entity: "auth", entityId: pairKey },
+    { action: "login_attempt", entity: "auth", entityId: emailKey },
+  ] }); // if this throws, login fails closed
+  const since = new Date(Date.now() - WINDOW_MIN * 60_000);
+  const [pair, total, user] = await Promise.all([
+    db.auditLog.count({ where: { action: "login_attempt", entityId: pairKey, createdAt: { gt: since } } }),
+    db.auditLog.count({ where: { action: "login_attempt", entityId: emailKey, createdAt: { gt: since } } }),
+    db.user.findUnique({ where: { email: e } }),
+  ]);
   const ok = verifyPassword(password, user?.passwordHash ?? DUMMY) && !!user; // always hash, even when throttled
-  if (fails >= MAX_FAILS) return null;
-  if (!ok) {
-    await audit(null, "login_failed", "auth", key);
-    return null;
-  }
+  if (pair > MAX_PER_IP || total > MAX_PER_EMAIL || !ok) return null;
+  await db.auditLog.deleteMany({ where: { action: "login_attempt", entityId: pairKey } }); // success resets this client only
   await audit(user.id, "login", "auth");
   return user.id;
 }
 
-export async function startSession(userId: string) {
-  const token = await new SignJWT({}).setProtectedHeader({ alg: "HS256" }).setSubject(userId)
+export async function startSession(userId: string, version: number) {
+  const token = await new SignJWT({ v: version }).setProtectedHeader({ alg: "HS256" }).setSubject(userId)
     .setIssuedAt().setExpirationTime(`${TTL_HOURS}h`).sign(secretKey());
   (await cookies()).set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: TTL_HOURS * 3600 });
 }
 
+/** Logout revokes this user's sessions everywhere (bumps the version checked in requireUser). */
 export async function endSession() {
+  const token = (await cookies()).get(COOKIE)?.value;
+  try {
+    if (token) {
+      const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
+      if (payload.sub) await db.user.update({ where: { id: payload.sub }, data: { sessionVersion: { increment: 1 } } });
+    }
+  } catch { /* expired or forged: nothing to revoke */ }
   (await cookies()).delete(COOKIE);
 }
 
@@ -53,8 +71,8 @@ export async function requireUser(): Promise<{ id: string; email: string }> {
   try {
     if (token) {
       const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
-      const user = payload.sub ? await db.user.findUnique({ where: { id: payload.sub }, select: { id: true, email: true } }) : null;
-      if (user) return user; // deleted users lose access immediately
+      const user = payload.sub ? await db.user.findUnique({ where: { id: payload.sub }, select: { id: true, email: true, sessionVersion: true } }) : null;
+      if (user && payload.v === user.sessionVersion) return { id: user.id, email: user.email }; // deleted users lose access immediately
     }
   } catch { /* expired or forged */ }
   redirect("/login");

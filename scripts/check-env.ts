@@ -11,11 +11,12 @@ const need: [string, (v: string) => string | null][] = [
   ["VAPI_API_KEY", () => null],
   ["VAPI_PHONE_NUMBER_ID", () => null],
   ["HUMAN_TRANSFER_NUMBER", (v) => (/^\+\d{8,15}$/.test(v) ? null : "E.164, e.g. +919876543210")],
-  ["OPENAI_API_KEY", () => null],
 ];
 const optional = ["WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "CRM_WEBHOOK_URL", "CRM_WEBHOOK_SECRET", "VAPI_VOICE_ID"];
 
 let bad = 0;
+if (!process.env.OPENAI_API_KEY && !process.env.GOOGLE_GENERATIVE_AI_API_KEY) { bad++; console.log("✗ Summaries need GOOGLE_GENERATIVE_AI_API_KEY (free) or OPENAI_API_KEY"); }
+if (process.env.TEST_CALLER_NUMBER) { bad++; console.log("✗ TEST_CALLER_NUMBER must be empty in production (it lets anonymous calls act as that number)"); }
 for (const [k, check] of need) {
   const v = process.env[k];
   const problem = !v ? "missing" : check(v);

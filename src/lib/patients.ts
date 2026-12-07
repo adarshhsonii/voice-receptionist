@@ -1,8 +1,8 @@
 import { db } from "./db";
 import { blindIndex, decrypt, encrypt, normalizePhone } from "./crypto";
 
-const MIN_DIGITS = 8;
-export const validPhone = (p: string) => normalizePhone(p).replace(/\D/g, "").length >= MIN_DIGITS;
+// Caller ID must arrive as strict E.164 from the carrier; anything else is treated as "no caller ID".
+export const validPhone = (p: string) => /^\+[1-9]\d{7,14}$/.test(p.trim());
 
 /** Find or create the patient for a caller ID. Name/email only fill gaps or update when provided. */
 export async function upsertPatient(phone: string, info: { name?: string; email?: string } = {}) {
@@ -11,11 +11,14 @@ export async function upsertPatient(phone: string, info: { name?: string; email?
     ...(info.name?.trim() && { nameEnc: encrypt(info.name.trim().slice(0, 120)) }),
     ...(info.email?.trim() && { emailEnc: encrypt(info.email.trim().slice(0, 200)) }),
   };
-  return db.patient.upsert({
+  const p = await db.patient.upsert({
     where: { phoneIndex },
-    update: data,
+    update: {},
     create: { phoneIndex, phoneEnc: encrypt(normalizePhone(phone)), ...data },
   });
+  // A caller can fill a missing name but never overwrite stored details (caller ID can be spoofed).
+  const fill = { ...(p.nameEnc ? {} : { nameEnc: data.nameEnc }), ...(p.emailEnc ? {} : { emailEnc: data.emailEnc }) };
+  return fill.nameEnc || fill.emailEnc ? db.patient.update({ where: { id: p.id }, data: fill }) : p;
 }
 
 export const findPatientByPhone = (phone: string) => db.patient.findUnique({ where: { phoneIndex: blindIndex(phone) } });

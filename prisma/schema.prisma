@@ -28,6 +28,7 @@ model User {
   id           String   @id @default(cuid())
   email        String   @unique
   passwordHash String
+  sessionVersion Int    @default(0) // bump to revoke every session of this user
   createdAt    DateTime @default(now())
 }
 

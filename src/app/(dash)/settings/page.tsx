@@ -12,7 +12,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   return (
     <div className="space-y-6">
       <form action={saveSettingsAction} className="card space-y-3 p-4">
-        <h1 className="text-lg font-semibold">AI settings</h1>
+        <h1 className="text-3xl font-extrabold">AI settings</h1>
         {error && <p className="text-sm text-red-600">Not saved: check the values (closing time must be after opening time).</p>}
         <p className="text-sm text-muted-foreground">Applies to the next call. Safety rules (no diagnosis, no promises, emergency guidance) are fixed in code and cannot be edited here.</p>
         <div><label className="label">Business name</label><input className="input" name="clinicName" defaultValue={s.clinicName} required maxLength={100} /></div>
@@ -32,7 +32,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <button className="btn">Save</button>
       </form>
       <div className="card space-y-3 p-4">
-        <h2 className="font-semibold">Services</h2>
+        <h2 className="text-2xl font-extrabold">Services</h2>
         <table className="table"><tbody>{services.map((v) => (
           <tr key={v.id} className={v.active ? "" : "opacity-50"}><td>{v.name}</td><td>{v.durationMin} min</td><td>{v.description}</td>
             <td><form action={toggleService}><input type="hidden" name="id" value={v.id} /><input type="hidden" name="active" value={String(!v.active)} /><button className="btn-ghost">{v.active ? "Disable" : "Enable"}</button></form></td></tr>))}</tbody></table>

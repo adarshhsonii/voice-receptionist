@@ -8,7 +8,7 @@ export default async function Faqs() {
   return (
     <div className="space-y-6">
       <form action={addFaq} className="card space-y-3 p-4">
-        <h1 className="text-lg font-semibold">Add FAQ</h1>
+        <h1 className="text-2xl font-extrabold">Add an FAQ</h1>
         <p className="text-sm text-muted-foreground">Answers are spoken to callers. Do not include diagnoses, guaranteed outcomes, or prices you have not confirmed.</p>
         <input className="input" name="question" placeholder="Question" required maxLength={500} />
         <textarea className="input" name="answer" placeholder="Answer" required maxLength={2000} rows={3} />

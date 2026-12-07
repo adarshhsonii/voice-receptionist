@@ -12,7 +12,7 @@ const { NEW_USER_EMAIL: email, NEW_USER_PASSWORD: password } = z
 const db = new PrismaClient();
 try {
   const passwordHash = hashPassword(password);
-  const u = await db.user.upsert({ where: { email }, update: { passwordHash }, create: { email, passwordHash } });
+  const u = await db.user.upsert({ where: { email }, update: { passwordHash, sessionVersion: { increment: 1 } }, create: { email, passwordHash } });
   await db.auditLog.create({ data: { userId: null, action: "user_set", entity: "user", entityId: u.id } });
   console.log("User saved.");
 } finally {

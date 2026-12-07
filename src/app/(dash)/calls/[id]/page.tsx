@@ -13,11 +13,11 @@ export default async function CallDetail({ params }: { params: Promise<{ id: str
   const rec = dec(c.recordingUrlEnc);
   return (
     <div className="card space-y-4 p-4">
-      <h1 className="text-lg font-semibold">Call {formatHuman(c.createdAt)}</h1>
+      <h1 className="text-3xl font-extrabold">Call {formatHuman(c.createdAt)}</h1>
       <p className="text-sm">Caller: {dec(c.phoneEnc) ?? "unknown"} · {c.durationSec ?? "-"}s · {c.endedReason}</p>
-      <section><h2 className="font-medium">Summary</h2><p className="whitespace-pre-wrap">{dec(c.summaryEnc) ?? "Not available."}</p></section>
+      <section><h2 className="text-lg font-bold">Summary</h2><p className="max-w-prose whitespace-pre-wrap leading-relaxed">{dec(c.summaryEnc) ?? "Not available."}</p></section>
       {rec?.startsWith("https://") && <a className="btn-ghost" href={rec} target="_blank" rel="noreferrer noopener">Open recording</a>}
-      <section><h2 className="font-medium">Transcript</h2><pre className="whitespace-pre-wrap text-sm">{dec(c.transcriptEnc) ?? "Not available."}</pre></section>
+      <section><h2 className="text-lg font-bold">Transcript</h2><pre className="max-w-prose whitespace-pre-wrap font-sans leading-relaxed">{dec(c.transcriptEnc) ?? "Not available."}</pre></section>
     </div>
   );
 }
