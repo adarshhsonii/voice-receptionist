@@ -12,6 +12,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         <h2 className="text-xl font-bold">Change password</h2>
         {done && <p role="status" className="border-l-4 border-primary pl-3 text-sm">Password changed. Other devices were signed out.</p>}
         {error === "current" && <p role="alert" className="border-l-4 border-signal pl-3 text-sm text-signal">The current password is not correct.</p>}
+        {error === "locked" && <p role="alert" className="border-l-4 border-signal pl-3 text-sm text-signal">Too many wrong attempts. Wait 15 minutes and try again.</p>}
         {error === "short" && <p role="alert" className="border-l-4 border-signal pl-3 text-sm text-signal">The new password needs at least 12 characters.</p>}
         <div><label className="label" htmlFor="current">Current password</label><input className="input" id="current" name="current" type="password" required autoComplete="current-password" /></div>
         <div><label className="label" htmlFor="next">New password (12 or more characters)</label><input className="input" id="next" name="next" type="password" required minLength={12} autoComplete="new-password" /></div>

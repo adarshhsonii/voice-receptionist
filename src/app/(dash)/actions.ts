@@ -106,6 +106,8 @@ export async function changePassword(f: FormData) {
   const u = await requireUser();
   const d = z.object({ current: z.string().min(1).max(200), next: z.string().min(12).max(200) }).safeParse(form(f));
   if (!d.success) redirect("/account?error=short");
+  const recentFails = await db.auditLog.count({ where: { action: "password_change_failed", entityId: u.id, createdAt: { gt: new Date(Date.now() - 15 * 60_000) } } });
+  if (recentFails >= 5) redirect("/account?error=locked"); // same budget as login: 5 wrong current passwords per 15 min
   const user = await db.user.findUniqueOrThrow({ where: { id: u.id } });
   if (!verifyPassword(d.data.current, user.passwordHash)) {
     await audit(u.id, "password_change_failed", "user", u.id);

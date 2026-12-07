@@ -22,7 +22,8 @@ export async function audit(userId: string | null, action: string, entity: strin
 }
 
 const MAX_PER_IP = 5; // per email+IP per window: stops brute force without letting strangers lock the account
-const SLOW_AFTER = 40; // distributed guessing: past this many tries per email, every wrong guess costs a 2 s delay
+const SLOW_AFTER = 40; // past this many tries per email in the window, every wrong guess costs a 2 s delay
+const HARD_CAP = 200; // past this, the email is refused outright for the rest of the window (caps guessing at ~19k/day from any number of IPs)
 
 const h = (v: string) => createHash("sha256").update(v).digest("hex").slice(0, 32); // no email/IP stored in clear
 
@@ -41,7 +42,8 @@ export async function login(email: string, password: string, ip = "unknown"): Pr
     db.user.findUnique({ where: { email: e } }),
   ]);
   const ok = verifyPassword(password, user?.passwordHash ?? DUMMY) && !!user; // always hash, even when throttled
-  if (pair > MAX_PER_IP) return null; // too many from this client
+  // ponytail: HARD_CAP means 200 requests can lock the admin out for 15 min; recover by waiting or `npm run user:set`. Phone calls are unaffected.
+  if (pair > MAX_PER_IP || total > HARD_CAP) return null;
   if (!ok) {
     if (total > SLOW_AFTER) await new Promise((r) => setTimeout(r, 2000)); // slows guessing; never blocks the real owner
     return null;
