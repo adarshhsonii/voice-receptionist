@@ -21,7 +21,7 @@ export async function audit(userId: string | null, action: string, entity: strin
   await db.auditLog.create({ data: { userId, action, entity, entityId } }).catch(() => console.error("audit_failed", action));
 }
 
-const MAX_PER_IP = 5; // per email+IP per window: stops brute force without letting strangers lock the account
+const MAX_PER_IP = 10; // per email+IP per window: forgiving enough for a legit admin mistyping a long password; brute force is capped by HARD_CAP + scrypt
 const SLOW_AFTER = 40; // past this many tries per email in the window, every wrong guess costs a 2 s delay
 const HARD_CAP = 200; // past this, the email is refused outright for the rest of the window (caps guessing at ~19k/day from any number of IPs)
 
